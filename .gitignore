@@ -1,0 +1,57 @@
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+.aws/
+*credentials*
+*secret*
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+
+# Databases, exports and backups
+*.db
+*.sqlite
+*.sqlite3
+*.bak
+*.backup
+*.dump
+*.sql
+*.tar
+*.tar.gz
+/backups/
+/instance/
+
+# Python
+__pycache__/
+*.py[cod]
+*.so
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Logs and runtime files
+*.log
+logs/
+tmp/
+*.pid
+
+# Editors and OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Build artifacts
+dist/
+build/
+*.egg-info/
+
+# Certbot / TLS runtime
+letsencrypt/
