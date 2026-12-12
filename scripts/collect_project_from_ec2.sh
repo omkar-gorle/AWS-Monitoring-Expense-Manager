@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Collect source/configuration from the known EC2 deployment into this repository.
-# Run from the repository root on the EC2 instance:
-#   sudo bash scripts/collect_project_from_ec2.sh
+# Collect selected files from the authorized EC2 deployment.
+# Run only on the intended host and review every output before committing.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -9,63 +8,66 @@ APP="/opt/expense-manager"
 
 mkdir -p "$ROOT/application" "$ROOT/monitoring" "$ROOT/infrastructure"
 
-echo "[1/5] Collecting Flask source (excluding runtime/secrets/database)..."
+echo "[1/5] Collecting Flask source..."
 if [[ -d "$APP/app" ]]; then
   mkdir -p "$ROOT/application/app"
-  rsync -a --delete \
+  rsync -a \
     --exclude='__pycache__/' --exclude='*.pyc' \
     --exclude='instance/' --exclude='*.db' --exclude='*.sqlite*' \
-    --exclude='.env' --exclude='*.pem' --exclude='*.key' \
+    --exclude='.env' --exclude='.env.*' \
+    --exclude='*.pem' --exclude='*.key' --exclude='*.crt' \
     "$APP/app/" "$ROOT/application/app/"
 fi
-for f in requirements.txt wsgi.py; do
-  [[ ! -f "$APP/$f" ]] || cp "$APP/$f" "$ROOT/application/"
+
+for file in requirements.txt wsgi.py; do
+  [[ ! -f "$APP/$file" ]] || cp "$APP/$file" "$ROOT/application/$file"
 done
 
-echo "[2/5] Collecting sanitized service and Nginx templates..."
-if [[ -f /etc/systemd/system/expense-manager.service ]]; then
-  cp /etc/systemd/system/expense-manager.service "$ROOT/infrastructure/expense-manager.service.example"
-fi
+echo "[2/5] Collecting sanitized Nginx and systemd templates..."
 if [[ -f /etc/nginx/conf.d/expense-manager.conf ]]; then
   sed -E \
-    -e 's/13\.61\.123\.250/<YOUR_PUBLIC_IP_OR_DOMAIN>/g' \
-    -e 's#/etc/letsencrypt/live/[^/]+/fullchain\.pem#/path/to/fullchain.pem#g' \
-    -e 's#/etc/letsencrypt/live/[^/]+/privkey\.pem#/path/to/privkey.pem#g' \
+    -e 's/[0-9]{1,3}(\.[0-9]{1,3}){3}/<IP_ADDRESS>/g' \
+    -e 's/server_name [^;]+;/server_name <DOMAIN>;/' \
+    -e 's#/etc/letsencrypt/live/[^/]+/fullchain\.pem#/etc/letsencrypt/live/<DOMAIN>/fullchain.pem#g' \
+    -e 's#/etc/letsencrypt/live/[^/]+/privkey\.pem#/etc/letsencrypt/live/<DOMAIN>/privkey.pem#g' \
     /etc/nginx/conf.d/expense-manager.conf \
     > "$ROOT/infrastructure/expense-manager.nginx.example"
 fi
 
-echo "[3/5] Collecting Prometheus configuration (review before publishing)..."
-if [[ -d /etc/prometheus ]]; then
-  mkdir -p "$ROOT/monitoring/prometheus"
-  find /etc/prometheus -maxdepth 1 -type f \
-    \( -name '*.yml' -o -name '*.yaml' \) \
-    -exec cp {} "$ROOT/monitoring/prometheus/" \;
-fi
-
-echo "[4/5] Recording service definitions and installation hints..."
-mkdir -p "$ROOT/monitoring/systemd"
-for svc in prometheus-agent node_exporter sampleapp grafana-server; do
-  if systemctl cat "$svc" >/dev/null 2>&1; then
-    systemctl cat "$svc" > "$ROOT/monitoring/systemd/$svc.service.reference.txt"
+for unit in expense-manager prometheus-agent node_exporter sampleapp grafana-server; do
+  if systemctl cat "$unit" >/dev/null 2>&1; then
+    systemctl cat "$unit" \
+      | sed -E \
+          -e 's/[0-9]{1,3}(\.[0-9]{1,3}){3}/<IP_ADDRESS>/g' \
+          -e 's/ws-[0-9a-f-]+/<AMP_WORKSPACE_ID>/g' \
+      > "$ROOT/infrastructure/systemd/$unit.service.example"
   fi
 done
-{
-  echo "SampleApp and Grafana dashboard locations may be custom."
-  echo "Discover service executable paths with: systemctl cat sampleapp"
-  echo "Find dashboard JSON files with: sudo find /etc/grafana /var/lib/grafana -type f -name '*.json' 2>/dev/null"
-  echo "Export dashboards from Grafana UI/API after reviewing them for sensitive data."
-} > "$ROOT/monitoring/ADD_CUSTOM_MONITORING_ASSETS.txt"
+
+echo "[3/5] Collecting Prometheus configuration..."
+if [[ -f /etc/prometheus/prometheus.yml ]]; then
+  mkdir -p "$ROOT/monitoring/prometheus"
+  sed -E \
+    -e 's/[0-9]{1,3}(\.[0-9]{1,3}){3}/<IP_ADDRESS>/g' \
+    -e 's/ws-[0-9a-f-]+/<AMP_WORKSPACE_ID>/g' \
+    /etc/prometheus/prometheus.yml \
+    > "$ROOT/monitoring/prometheus/prometheus.yml.example"
+fi
+
+echo "[4/5] Recording service names..."
+mkdir -p "$ROOT/monitoring/systemd"
+for service in prometheus-agent node_exporter sampleapp grafana-server; do
+  if systemctl cat "$service" >/dev/null 2>&1; then
+    systemctl cat "$service" > "$ROOT/monitoring/systemd/$service.service.reference.txt"
+  fi
+done
 
 echo "[5/5] Writing collection report..."
 cat > "$ROOT/COLLECTION_REPORT.txt" <<REPORT
 Collection date: $(date -Is)
 Source root: $APP
-Excluded intentionally: environment files, SQLite database, backups, TLS keys/certificates, virtualenv, logs.
-Review every file before committing. Prometheus configs and service references can contain deployment-specific values.
-SampleApp source and Grafana dashboards may require manual export from their actual install locations.
+Excluded: environment files, SQLite database, backups, TLS keys/certificates, virtualenv, logs.
+Review every output before committing.
 REPORT
 
-echo
 echo "Collection complete: $ROOT"
-echo "NEXT: inspect all files, redact deployment-specific data, add SampleApp source and Grafana dashboard exports, then git status."

@@ -1,0 +1,11 @@
+[Unit]
+Description=Sample metrics app
+After=network-online.target
+
+[Service]
+User=sampleapp
+ExecStart=/opt/sampleapp/venv/bin/python /opt/sampleapp/app.py
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

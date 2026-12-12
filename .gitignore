@@ -5,14 +5,18 @@
 .aws/
 *credentials*
 *secret*
+*token*
 *.pem
 *.key
 *.p12
 *.pfx
 *.crt
 *.cer
+*.der
+*.jks
+*.keystore
 
-# Databases, exports and backups
+# Databases, exports, backups and audit bundles
 *.db
 *.sqlite
 *.sqlite3
@@ -22,8 +26,11 @@
 *.sql
 *.tar
 *.tar.gz
+*.zip
 /backups/
 /instance/
+/audit/
+/project-audit*/
 
 # Python
 __pycache__/
@@ -55,3 +62,9 @@ build/
 
 # Certbot / TLS runtime
 letsencrypt/
+
+# Live Grafana and Prometheus configuration
+grafana.ini
+grafana.ini.*
+prometheus.yml
+prometheus.yaml

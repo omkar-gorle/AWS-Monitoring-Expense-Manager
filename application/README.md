@@ -1,30 +1,33 @@
-# Application source
+# Application source status
 
-The actual Flask application source is not included in this starter repository yet. Add the reviewed source tree here, including the WSGI entry point and dependency declaration. Do not add production databases, populated environment files, credentials, virtual environments or logs.
+The repository includes complete source fragments from the audited Flask application:
 
-## Recorded feature scope
+- `app/api.py`
+- `app/api_extra.py`
+- `app/extensions.py`
+- `app/models.py`
+- `app/models_extra.py`
+- `app/views.py`
+- `app/templates/index.html`
+- `app/static/css/style.css`
+- `app/static/js/extended.js`
+- `requirements.txt`
+- `wsgi.py`
 
-The project guide describes:
+The following current files are intentionally excluded because the audit contains `[REDACTED]` markers:
 
-- Authentication and account-based access
-- Expense creation, editing and deletion
-- Expense categories and monthly budgets
-- Income tracking
-- Savings goals and contributions
-- Recurring transaction schedule definitions
-- Financial summaries and CSV export
+- `app/__init__.py`
+- `app/auth.py`
+- `app/static/js/app.js`
 
-These features are documented from the supplied project guide and historical application screenshots. They cannot be verified from source because the application code is missing.
+Do not silently repair these files. Restore them from an authorized complete source copy and review them before publication.
 
-## Not verified
+The source fragments demonstrate:
 
-- Exact API routes and HTTP methods
-- Database schema and relationships
-- Authentication/session implementation
-- CSRF protection
-- Multi-user data isolation
-- Automatic execution of recurring schedules
-- CSV export implementation
-- Automated tests
+- User-scoped expense and budget APIs
+- Income, savings, recurring transaction, report, and CSV APIs
+- Integer-paise financial storage
+- Flask-Login and Flask-WTF integration
+- SQLAlchemy models
 
-Do not describe any of these items as implemented until the reviewed source and tests are present.
+The application cannot be run from this repository until the missing files are restored.

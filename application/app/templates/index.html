@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#111827">
+    <title>Expense Manager | Personal Finance</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+<!-- AUTHENTICATION -->
+<section id="auth-screen" class="auth-screen">
+    <div class="auth-card">
+        <div class="brand">
+            <div class="brand-icon">₹</div>
+            <span>Expense<span class="brand-light">Manager</span></span>
+        </div>
+
+        <h1 id="auth-title">Welcome back</h1>
+        <p class="muted" id="auth-subtitle">
+            Sign in to manage your finances.
+        </p>
+
+        <form id="auth-form">
+            <div id="name-field" class="form-group hidden">
+                <label for="auth-name">Full name</label>
+                <input id="auth-name" type="text" maxlength="100"
+                       placeholder="Your name">
+            </div>
+
+            <div class="form-group">
+                <label for="auth-email">Email address</label>
+                <input id="auth-email" type="email"
+                       autocomplete="email" required
+                       placeholder="[EMAIL-REDACTED]">
+            </div>
+
+            <div class="form-group">
+                <label for="auth-password">Password</label>
+                <input id="auth-password" type="password"
+                       autocomplete="current-password"
+                       minlength="10" required
+                       placeholder="At least 10 characters">
+            </div>
+
+            <button class="primary-btn full-btn" type="submit"
+                    id="auth-submit">Sign in</button>
+            <p id="auth-message" class="message" role="status"></p>
+        </form>
+
+        <p class="auth-switch">
+            <span id="auth-switch-text">Don't have an account?</span>
+            <button type="button" id="auth-switch"
+                    class="text-btn">Create account</button>
+        </p>
+    </div>
+</section>
+
+<!-- MAIN APPLICATION -->
+<div id="app-screen" class="app-layout hidden">
+
+    <aside class="sidebar">
+        <div class="brand sidebar-brand">
+            <div class="brand-icon">₹</div>
+            <span>Expense<span class="brand-light">Manager</span></span>
+        </div>
+
+        <div class="nav-label">MENU</div>
+        <nav>
+            <button class="nav-item active" data-section="dashboard">
+                <span>▦</span> Dashboard
+            </button>
+            <button class="nav-item" data-section="transactions">
+                <span>⇄</span> Transactions
+            </button>
+            <button class="nav-item" data-section="budgets">
+                <span>◷</span> Budgets
+            </button>
+            <button class="nav-item" data-section="reports">
+                <span>▥</span> Reports
+            </button>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="user-profile">
+                <div class="avatar" id="user-avatar">U</div>
+                <div class="user-info">
+                    <strong id="sidebar-name">User</strong>
+                    <small id="sidebar-email">[EMAIL-REDACTED]</small>
+                </div>
+            </div>
+            <button id="logout-btn" class="logout-btn">↪ Sign out</button>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <p class="eyebrow">PERSONAL FINANCE</p>
+                <h1 id="page-title">Dashboard</h1>
+            </div>
+            <button class="primary-btn" id="add-expense-top">
+                + Add expense
+            </button>
+        </header>
+
+        <section id="dashboard-section" class="page-section">
+            <div class="welcome-row">
+                <div>
+                    <h2>Welcome back, <span id="welcome-name">there</span> 👋</h2>
+                    <p class="muted">Here's your financial overview.</p>
+                </div>
+                <span class="date-pill" id="today-date"></span>
+            </div>
+
+            <div class="summary-grid">
+                <article class="summary-card">
+                    <div class="summary-top">
+                        <span>Total expenses</span>
+                        <span class="summary-icon purple">₹</span>
+                    </div>
+                    <h2 id="total-expenses">₹0.00</h2>
+                    <p class="muted">All recorded expenses</p>
+                </article>
+
+                <article class="summary-card">
+                    <div class="summary-top">
+                        <span>This month</span>
+                        <span class="summary-icon orange">▤</span>
+                    </div>
+                    <h2 id="monthly-expenses">₹0.00</h2>
+                    <p class="muted">Current month spending</p>
+                </article>
+
+                <article class="summary-card">
+                    <div class="summary-top">
+                        <span>Transactions</span>
+                        <span class="summary-icon blue">⇄</span>
+                    </div>
+                    <h2 id="transaction-count">0</h2>
+                    <p class="muted">Recorded transactions</p>
+                </article>
+            </div>
+
+            <div class="content-grid">
+                <article class="panel">
+                    <div class="panel-heading">
+                        <div>
+                            <h3>Spending overview</h3>
+                            <p class="muted">Your spending by category</p>
+                        </div>
+                    </div>
+                    <div id="category-chart" class="category-chart">
+                        <p class="empty-state">Add expenses to see your spending breakdown.</p>
+                    </div>
+                </article>
+
+                <article class="panel">
+                    <div class="panel-heading">
+                        <div>
+                            <h3>Quick insights</h3>
+                            <p class="muted">Your financial activity</p>
+                        </div>
+                    </div>
+                    <div class="insight-box">
+                        <span class="insight-icon">✦</span>
+                        <div>
+                            <strong>Stay on top of spending</strong>
+                            <p class="muted">Record your expenses regularly to understand where your money goes.</p>
+                        </div>
+                    </div>
+                    <div class="insight-stat">
+                        <span>Average transaction</span>
+                        <strong id="average-expense">₹0.00</strong>
+                    </div>
+                    <div class="insight-stat">
+                        <span>Highest transaction</span>
+                        <strong id="highest-expense">₹0.00</strong>
+                    </div>
+                </article>
+            </div>
+
+            <article class="panel transactions-panel">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Recent transactions</h3>
+                        <p class="muted">Your latest expenses</p>
+                    </div>
+                    <button class="text-btn" data-open-transactions>
+                        View all →
+                    </button>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Description</th>
+                                <th>Category</th>
+                                <th>Date</th>
+                                <th class="amount-cell">Amount</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recent-transactions">
+                            <tr><td colspan="5" class="empty-state">
+                                No expenses recorded yet.
+                            </td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </article>
+        </section>
+
+        <section id="transactions-section" class="page-section hidden">
+            <article class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <h3>All transactions</h3>
+                        <p class="muted">Manage your recorded expenses</p>
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Description</th>
+                                <th>Category</th>
+                                <th>Date</th>
+                                <th>Amount</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="all-transactions"></tbody>
+                    </table>
+                </div>
+            </article>
+        </section>
+
+        <section id="budgets-section" class="page-section hidden">
+            <div class="budget-toolbar">
+                <div>
+                    <h2>Monthly budget planner</h2>
+                    <p class="muted">Plan your spending and stay in control.</p>
+                </div>
+                <div class="form-group budget-month-picker">
+                    <label for="budget-month">Select month</label>
+                    <input type="month" id="budget-month">
+                </div>
+            </div>
+
+            <div id="budget-summary" class="budget-summary-grid"></div>
+
+            <article class="panel budget-form-panel">
+                <h3 id="budget-form-title">Create a budget</h3>
+                <p class="muted">Leave category as Overall budget to set a limit for all expenses.</p>
+
+                <form id="budget-form" class="budget-form">
+                    <div class="form-group">
+                        <label for="budget-category">Budget type</label>
+                        <select id="budget-category">
+                            <option value="">Overall budget</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="budget-amount">Monthly limit (INR)</label>
+                        <input id="budget-amount" type="number"
+                               min="0.01" step="0.01" required
+                               placeholder="Example: 20000">
+                    </div>
+
+                    <div class="budget-form-actions">
+                        <button type="submit" class="primary-btn" id="budget-submit">
+                            Save budget
+                        </button>
+                        <button type="button" class="secondary-btn hidden"
+                                id="budget-cancel">Cancel edit</button>
+                    </div>
+                </form>
+                <p id="budget-message" class="message" role="status"></p>
+            </article>
+
+            <div class="budget-list-heading">
+                <div>
+                    <h3>Your budgets</h3>
+                    <p class="muted">Track actual spending against your limits.</p>
+                </div>
+            </div>
+            <div id="budget-list" class="budget-list">
+                <p class="empty-state">Loading budgets...</p>
+            </div>
+        </section>
+
+        <section id="reports-section" class="page-section hidden">
+            <article class="panel">
+                <h3>Reports</h3>
+                <p class="muted">Detailed financial reports will be added in a later phase.</p>
+            </article>
+        </section>
+    </main>
+</div>
+
+<!-- ADD / EDIT EXPENSE MODAL -->
+<div id="expense-modal" class="modal hidden">
+    <div class="modal-card">
+        <div class="modal-heading">
+            <div>
+                <h2 id="modal-title">Add expense</h2>
+                <p class="muted">Enter your transaction details.</p>
+            </div>
+            <button type="button" id="close-modal" class="close-btn">×</button>
+        </div>
+
+        <form id="expense-form">
+            <div class="form-group">
+                <label for="expense-amount">Amount (INR)</label>
+                <input id="expense-amount" type="number"
+                       min="0.01" max="1000000000" step="0.01"
+                       required placeholder="0.00">
+            </div>
+
+            <div class="form-group">
+                <label for="expense-description">Description</label>
+                <input id="expense-description" type="text"
+                       maxlength="250" required placeholder="What did you spend on?">
+            </div>
+
+            <div class="form-group">
+                <label for="expense-category">Category</label>
+                <select id="expense-category" required></select>
+            </div>
+
+            <div class="form-group">
+                <label for="expense-date">Date</label>
+                <input id="expense-date" type="date" required>
+            </div>
+
+            <p id="expense-message" class="message" role="status"></p>
+            <button type="submit" class="primary-btn full-btn">
+                Save expense
+            </button>
+        </form>
+    </div>
+</div>
+
+<script src="/static/js/app.js"></script>
+<script src="/static/js/extended.js"></script>
+</body>
+</html>

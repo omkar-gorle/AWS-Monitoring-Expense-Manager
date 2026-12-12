@@ -1,76 +1,88 @@
 # Deployment
 
-This guide describes the recorded deployment pattern. It is not a one-command deployment script because the application source and complete infrastructure configuration are not present in the repository.
+This document describes the audited EC2 deployment pattern. It is not a one-command deployment and it does not represent a current live environment.
 
-## Prerequisites
+## Recorded deployment
 
-- An authorized AWS account and a region selected for the new deployment.
-- An EC2 instance running Amazon Linux 2023.
-- An instance role with only the permissions required by Systems Manager and the monitoring workflow.
-- A domain or controlled HTTPS endpoint.
-- A reviewed Flask application source tree and dependency manifest.
-- A plan for secrets, database backups, TLS certificates and monitoring access.
+- Amazon Linux 2023 EC2
+- `t3.small`
+- Region `eu-north-1`
+- Nginx HTTPS reverse proxy
+- Gunicorn application server on loopback
+- Flask + SQLAlchemy + SQLite
+- Prometheus Agent, Node Exporter, SampleApp, AMP, and Grafana
+- Systems Manager Session Manager administration
 
-Do not copy the recorded region, instance type, account, network or resource identifiers into a new environment without review.
+Treat these values as historical evidence. Use your own account, region, network, IAM role, domain, instance, and workspace values.
 
-## Recorded deployment pattern
+## Application path
 
-The project guide records:
+1. Browser traffic reaches Nginx on HTTPS.
+2. Nginx terminates TLS and proxies to Gunicorn.
+3. Gunicorn runs the Flask WSGI entry point.
+4. Flask reads and writes SQLite through SQLAlchemy.
 
-1. An EC2 instance hosts the application and monitoring services.
-2. Nginx serves HTTPS and proxies to Gunicorn on the loopback interface.
-3. Flask uses SQLAlchemy with SQLite.
-4. Node Exporter and SampleApp expose local metrics.
-5. Prometheus Agent scrapes those targets and forwards metrics to Amazon Managed Prometheus.
-6. Grafana visualizes the managed metrics.
-7. AWS Systems Manager Session Manager provides administrative access.
+The audit's Nginx site configuration uses a private loopback proxy target and a certificate path. The repository provides a sanitized example with placeholders.
 
-## Collection helper
+## systemd services
 
-Run the helper only on the authorized EC2 host and from the repository root:
+The audit confirms these service names:
+
+- `expense-manager.service`
+- `nginx.service`
+- `prometheus-agent.service`
+- `node_exporter.service`
+- `sampleapp.service`
+- `grafana-server.service`
+
+The repository includes sanitized unit templates. The exact environment directives and package-managed variables must be reviewed on the target host.
+
+## Monitoring path
+
+1. Node Exporter listens on a private address and exposes host metrics.
+2. SampleApp listens on a private address and exposes simulated application metrics.
+3. Prometheus Agent scrapes both targets every 30 seconds.
+4. Prometheus Agent remote-writes selected metrics to AMP using SigV4.
+5. Grafana queries AMP through the Amazon Prometheus datasource plugin.
+
+The exact AMP workspace ID and private endpoint are not published.
+
+## Safe deployment sequence
+
+1. Create a dedicated EC2 instance and network controls.
+2. Attach a least-privilege instance role for Systems Manager and AMP remote write.
+3. Expose only the intended HTTPS port publicly.
+4. Keep SSH, Gunicorn, Prometheus, exporters, SampleApp, and Grafana private.
+5. Restore and review the complete Flask source.
+6. Create a dedicated non-login application user.
+7. Configure runtime secrets outside the repository.
+8. Install reviewed Nginx and systemd templates.
+9. Configure TLS with your own domain and certificate.
+10. Configure monitoring targets and AMP remote write.
+11. Configure Grafana and export project-owned dashboards.
+12. Verify application health, monitoring targets, alert delivery, backup, and restore.
+
+## Manual verification
+
+Run only on an authorized host:
 
 ```bash
-sudo bash scripts/collect_project_from_ec2.sh
+systemctl status expense-manager nginx prometheus-agent node_exporter sampleapp grafana-server
+sudo nginx -t
+curl -sS http://127.0.0.1:5000/health
+curl -sS http://127.0.0.1:9090/-/healthy
+curl -sS http://127.0.0.1:8000/metrics
+curl -sS http://127.0.0.1:9100/metrics
 ```
 
-The helper copies selected application files and configuration references while excluding common runtime data and secrets. It does not guarantee complete sanitization. Review every collected file before committing.
-
-## Deployment sequence
-
-Because source and infrastructure templates are missing, the exact deployment commands cannot be verified. The required sequence is:
-
-1. Create the EC2 instance and network controls.
-2. Attach a least-privilege instance role for Systems Manager and the required monitoring workflow.
-3. Configure public ingress only for the intended web ports.
-4. Keep Gunicorn, Prometheus, Node Exporter, SampleApp and Grafana private.
-5. Add the reviewed Flask source, WSGI entry point and dependency manifest.
-6. Create a dedicated non-login service account for the application.
-7. Store runtime secrets outside the repository.
-8. Configure Gunicorn on loopback.
-9. Configure Nginx as the HTTPS reverse proxy.
-10. Configure Node Exporter, Prometheus Agent, Amazon Managed Prometheus and Grafana.
-11. Verify application health, monitoring targets, alerts, backups and restore procedures.
-
-## Network controls
-
-- Publicly expose only the intended HTTPS port.
-- Do not expose SSH publicly.
-- Do not expose Grafana, Prometheus, exporters or Gunicorn to the internet.
-- Restrict administrative access to Systems Manager Session Manager and approved network paths.
-- Review security-group and IAM changes in a separate account or test environment before production use.
+Do not use these commands to claim current status; rerun them in the target environment.
 
 ## Backup and recovery
 
-The repository does not contain a verified backup script or restore procedure. Before production use:
+The audit did not include a verified backup script or restore drill. Before production use:
 
 - Create SQLite backups from a safe application state.
-- Store backups outside the EC2 instance with encryption and a retention policy.
-- Test restoration on a separate copy.
-- Confirm that restored application data and permissions are correct.
-- Document the recovery time objective and recovery point objective.
-
-Do not run backup or restore commands against live production data until they have been reviewed and tested.
-
-## Deployment status
-
-The repository is not currently reproducible. The Flask application source, complete dependency declaration, service templates and monitoring configuration must be collected, reviewed and added before deployment instructions can be considered complete.
+- Encrypt and store backups outside the instance.
+- Define retention and recovery objectives.
+- Test restore on a separate copy.
+- Verify permissions and application data after restore.

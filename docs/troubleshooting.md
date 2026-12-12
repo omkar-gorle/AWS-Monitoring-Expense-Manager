@@ -1,22 +1,20 @@
 # Troubleshooting
 
-Use this guide only with authorized access to the intended host and AWS account.
+Use only with authorized access to the target host and AWS account.
 
-## Application is unavailable
+## Application unavailable
 
-1. Confirm the public HTTPS endpoint and DNS or IP address are expected.
-2. Inspect Nginx configuration and syntax from the actual host.
-3. Confirm Nginx is running and listening on the intended public interface.
-4. Confirm Gunicorn is running on the configured loopback address.
-5. Confirm the Flask application source and WSGI entry point exist at the recorded deployment path.
-6. Confirm runtime environment variables and secrets are available to the service.
-7. Check the application and Nginx logs.
+1. Check Nginx syntax and service status.
+2. Check the Gunicorn service and loopback bind address.
+3. Check the Flask WSGI entry point and runtime environment.
+4. Check application and Nginx logs.
+5. Confirm SQLite permissions and database location.
 
-The exact application health endpoint, service name and deployment path are not documented in the repository. Do not assume them.
+Do not claim the application is runnable until the redacted source files are restored.
 
-## Monitoring target is unavailable
+## Monitoring target unavailable
 
-1. Inspect the actual service definitions:
+1. Inspect the service definitions:
 
    ```bash
    systemctl cat prometheus-agent
@@ -25,10 +23,9 @@ The exact application health endpoint, service name and deployment path are not 
    ```
 
 2. Confirm the services are active.
-3. Confirm the configured scrape ports are listening.
-4. Compare the target address in the Prometheus Agent configuration with the actual listener.
-5. Confirm local firewall or security-group rules allow the required traffic.
-6. Inspect logs:
+3. Confirm the configured private listeners are reachable.
+4. Compare target addresses with `prometheus.yml`.
+5. Inspect logs:
 
    ```bash
    journalctl -u prometheus-agent
@@ -36,44 +33,25 @@ The exact application health endpoint, service name and deployment path are not 
    journalctl -u sampleapp
    ```
 
-Do not expose monitoring ports publicly to make a target reachable.
+Do not expose monitoring ports publicly as a troubleshooting shortcut.
 
 ## Grafana has no data
 
-1. Confirm the Grafana service is running:
-
-   ```bash
-   systemctl cat grafana-server
-   ```
-
-2. Confirm Grafana uses the intended Amazon Managed Prometheus data source.
-3. Confirm the workspace identifier and region are correct.
-4. Confirm the Prometheus Agent remote-write path is active.
+1. Confirm Grafana is running.
+2. Confirm the Amazon Prometheus datasource is configured.
+3. Confirm the AMP workspace and region are correct.
+4. Confirm the Prometheus Agent remote-write target is active.
 5. Confirm the expected metric names and labels exist.
-6. Confirm the dashboard time range includes the recorded sample period.
+6. Confirm the selected dashboard time range.
 
-The repository does not contain Grafana dashboard JSON or the data-source configuration, so exact settings cannot be verified.
+The exact datasource configuration and project-owned dashboard JSON are not available.
 
-## Alert rule is inactive or not firing
+## Alert not firing
 
-1. Confirm the rule's data source and query.
-2. Confirm the query returns a series in the selected time range.
-3. Confirm the rule threshold and evaluation interval.
-4. Confirm the alert notification channel and contact point.
-5. Use a controlled test to verify notification delivery.
+1. Confirm the rule data source and PromQL.
+2. Confirm the query returns data.
+3. Confirm threshold and evaluation interval.
+4. Confirm notification channel configuration.
+5. Use a controlled test to verify delivery.
 
-The historical alert screenshots show rule names and folders, but they do not prove current alert state or delivery.
-
-## Collection helper output is unsafe
-
-Stop before committing and review:
-
-- Public and private IP addresses
-- AWS account and resource identifiers
-- Hostnames and domain names
-- Certificate paths
-- Workspace identifiers
-- Tokens, credentials and passwords
-- Production database files and user data
-
-The helper intentionally excludes common runtime secrets, but it does not guarantee complete sanitization.
+Historical screenshots prove only that alert rules were visible, not that notifications were delivered.

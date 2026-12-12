@@ -1,69 +1,67 @@
-# Security
+# Security review
 
-This document supplements the root [SECURITY.md](../SECURITY.md) with project-specific controls and publication checks.
+## Publication findings
 
-## Public exposure
+### Potential secret fields
 
-- The browser-facing application endpoint should be the only public service.
-- Keep Gunicorn, Prometheus, Node Exporter, SampleApp and Grafana private.
-- Do not expose SSH publicly.
-- Use AWS Systems Manager Session Manager for administrative access where possible.
-- Restrict security-group ingress to the minimum required ports and sources.
+The audit's `monitoring/grafana/grafana.ini` contains potential secret fields including admin password, secret key, OAuth client secrets, API tokens, and renderer tokens. It was excluded rather than published.
 
-## Secrets and configuration
+No actual secret value was confirmed because the audit redacts those fields. The file must not be copied to a public repository.
 
-Use environment variables or a managed secret store for:
+### Redacted source
 
-- Flask session secret
-- Database configuration
-- API tokens
-- Monitoring credentials
-- TLS certificate or private-key references
+The current audit source contains `[REDACTED]` markers in:
 
-Never commit populated `.env` files, AWS credentials, private keys, certificates, database files or backups.
+- `application/app/__init__.py`
+- `application/app/auth.py`
+- `application/app/static/js/app.js`
 
-The repository's `.env.example` contains variable names and placeholders only.
+These files are excluded. Their functionality cannot be safely reconstructed.
 
-## AWS identifiers
+### Deployment identifiers
 
-Before publishing configuration or screenshots, remove or redact:
+The audit contains private IP placeholders and a workspace-specific AMP URL. The repository uses placeholders or loopback addresses.
 
-- AWS account IDs
-- IAM principal identifiers
-- EC2 instance IDs
-- VPC, subnet and security-group IDs
-- Public and private IP addresses
-- Domain names and certificate paths
-- Amazon Managed Prometheus workspace IDs
-- Grafana organization, folder or datasource identifiers
+The current repository's collection helper previously contained a hard-coded public IP. It was removed and replaced with a generic IPv4 sanitizer.
 
-The public AWS Console screenshot has the account identifier and account name redacted. The public application dashboard has the username and email address redacted.
+## Required controls
 
-## Application security
+- Keep Gunicorn, Prometheus, Node Exporter, SampleApp, and Grafana private.
+- Expose only the intended HTTPS application endpoint.
+- Use Systems Manager Session Manager for administration.
+- Use least-privilege IAM for AMP remote write.
+- Store Flask secrets and runtime configuration outside the repository.
+- Use secure cookies when HTTPS is active.
+- Protect SQLite backups and application data.
+- Keep database files, logs, virtual environments, private keys, certificates, and audit bundles out of Git.
 
-The repository does not contain the Flask source, so security controls cannot be verified. Before production use, review:
+## Application controls to verify
 
-- Authentication and session configuration
-- Password storage and reset flow
-- CSRF protection
-- Authorization and multi-user isolation
-- Secure cookie settings
-- SQLAlchemy query construction
-- File upload or export behavior
-- Dependency vulnerabilities
-- Error handling and logging
+The available source fragments show:
 
-Do not claim that these controls are implemented until the source is present and tested.
+- Flask-Login authentication
+- Werkzeug password hashing
+- Flask-WTF CSRF protection
+- User-scoped expense and budget queries
+- Integer-paise financial storage
 
-## Publication review
+The redacted factory and authentication files prevent complete verification of:
+
+- Secret-key configuration
+- Cookie security settings
+- Login/register password handling
+- CSRF-token generation
+- Multi-user isolation
+
+Do not claim these controls are fully tested until the complete source is restored and reviewed.
+
+## Publication checklist
 
 Before every commit:
 
-1. Inspect `git status` and the staged diff.
-2. Search for credentials, tokens, private keys and populated environment files.
-3. Search for account IDs, resource IDs, IP addresses and workspace identifiers.
-4. Review screenshots for personal information and financial data.
-5. Confirm databases, backups, logs and TLS material are ignored.
-6. Review the collection helper output before committing it.
-
-If a secret is exposed, revoke or rotate it immediately. Deleting a secret in a later commit does not remove it from history.
+1. Run `git status` and inspect the staged diff.
+2. Search for credentials, tokens, private keys, certificates, database files, logs, and audit bundles.
+3. Search for private/public IP addresses, AWS account/resource IDs, domains, and AMP workspace IDs.
+4. Review screenshots and documentation for personal data.
+5. Confirm `.gitignore` excludes live configuration and runtime files.
+6. Revoke or rotate any credential that was exposed.

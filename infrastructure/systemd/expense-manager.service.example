@@ -1,0 +1,29 @@
+[Unit]
+Description=Personal Expense Manager Flask Application
+After=network.target
+
+[Service]
+Type=simple
+User=expenseapp
+Group=expenseapp
+WorkingDirectory=/opt/expense-manager
+UMask=0077
+
+ExecStart=/opt/expense-manager/venv/bin/gunicorn \
+    --workers 1 \
+    --threads 2 \
+    --bind 127.0.0.1:5000 \
+    --timeout 60 \
+    --access-logfile - \
+    --error-logfile - \
+    wsgi:app
+
+Restart=on-failure
+RestartSec=5
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

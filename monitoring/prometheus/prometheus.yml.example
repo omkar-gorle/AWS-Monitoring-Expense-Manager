@@ -1,0 +1,24 @@
+global:
+  scrape_interval: 30s
+
+scrape_configs:
+  - job_name: node
+    static_configs:
+      - targets: ['localhost:9100']
+
+  - job_name: sampleapp
+    static_configs:
+      - targets: ['localhost:8000']
+
+remote_write:
+  - url: https://aps-workspaces.<AWS_REGION>.amazonaws.com/workspaces/<AMP_WORKSPACE_ID>/api/v1/remote_write
+    sigv4:
+      region: <AWS_REGION>
+    queue_config:
+      max_samples_per_send: 1000
+      max_shards: 4
+      capacity: 3000
+    write_relabel_configs:
+      - source_labels: [__name__]
+        regex: 'up|node_cpu_seconds_total|node_memory_MemTotal_bytes|node_memory_MemAvailable_bytes|node_filesystem_size_bytes|node_filesystem_avail_bytes|node_network_receive_bytes_total|node_network_transmit_bytes_total|node_load1|node_load5|node_load15|sampleapp_.*'
+        action: keep

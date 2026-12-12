@@ -1,0 +1,24 @@
+flowchart LR
+    Browser[Browser]
+
+    subgraph Application["Application traffic"]
+        Browser -->|HTTPS| Nginx[Nginx]
+        Nginx -->|Loopback HTTP| Gunicorn[Gunicorn]
+        Gunicorn --> Flask[Flask Expense Manager]
+        Flask --> SQLite[(SQLite)]
+    end
+
+    subgraph EC2["Amazon EC2"]
+        NodeExporter[Node Exporter]
+        SampleApp[SampleApp]
+        Agent[Prometheus Agent]
+        NodeExporter -->|Scrape| Agent
+        SampleApp -->|Scrape| Agent
+    end
+
+    subgraph AWS["AWS monitoring"]
+        Agent -->|Remote write with SigV4| AMP[Amazon Managed Prometheus]
+        AMP --> Grafana[Grafana]
+    end
+
+    Operator[Operator] -->|Dashboard access| Grafana
